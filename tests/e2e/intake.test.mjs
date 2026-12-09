@@ -30,14 +30,14 @@ const post = async (body) => {
 const invalid = {
   'unknown site token': [{ token: randomUUID() }, 'token'],
   'unknown product': [{ product_id: 'nope' }, 'product_id'],
-  'filled honeypot': [{ terms: 'on' }, 'terms'],
+  'filled honeypot': [{ special_terms: 'on' }, 'special_terms'],
   'missing idempotency key': [{ idempotency_key: '' }, 'idempotency_key'],
   'malformed email': [{ email: 'not-an-email' }, 'email'],
   'malformed phone': [{ phone: '123' }, 'phone'],
   'malformed iban': [{ iban: 'XX' }, 'iban'],
   'impossible birth date': [{ birth_date: '31.02.1990' }, 'birth_date'],
   'missing common field': [{ city: ' ' }, 'city'],
-  'missing product-specific field': [{ id_number: '' }, 'id_number'],
+  'missing product-specific field': [{ product_id: 'dsl-100', id_number: '' }, 'id_number'],
 };
 
 for (const [name, [overrides, field]] of Object.entries(invalid)) {
@@ -61,8 +61,8 @@ test('accepts a new order', async () => {
   accepted(await post(order()));
 });
 
-test('accepts a product without the id document fields', async () => {
-  accepted(await post(order({ product_id: 'dsl-100', birth_place: '', id_number: '', id_valid_until: '' })));
+test('accepts an order without the optional fields', async () => {
+  accepted(await post(order({ birth_date: '', iban: '', birth_place: '', id_number: '', id_valid_until: '' })));
 });
 
 test('answers a blocked underage order like a normal one', async () => {

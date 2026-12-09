@@ -76,7 +76,7 @@ const validate = (body, row = { site_id: 1, product_id: 1, required_fields: ['bi
   run('order-intake', 'Validate', { Webhook: { body, headers: { 'x-real-ip': '198.51.100.1', 'user-agent': 'header-agent' } } }, row);
 
 test('validate: normalizes a valid order', () => {
-  const { valid, order } = validate({ ...payload, email: ' Max@Example.COM ', phone: '0151 000 0000' });
+  const { valid, order } = validate({ ...payload, email: ' Max@Example.COM ', phone: '+49 (151) 000-0000' });
   assert.equal(valid, true);
   assert.equal(order.email, 'max@example.com');
   assert.equal(order.phone, '+491510000000');
@@ -103,9 +103,9 @@ test('validate: blocks an underage customer without an error', () => {
 });
 
 test('validate: reports every broken field at once', () => {
-  const { valid, errors } = validate({ ...payload, email: 'nope', iban: '', birth_date: '31.02.1990', terms: 'x' });
+  const { valid, errors } = validate({ ...payload, email: 'nope', iban: 'XX', birth_date: '31.02.1990', phone: '0151 000 0000', special_terms: 'x' });
   assert.equal(valid, false);
-  assert.deepEqual(Object.keys(errors).sort(), ['birth_date', 'email', 'iban', 'terms']);
+  assert.deepEqual(Object.keys(errors).sort(), ['birth_date', 'email', 'iban', 'phone', 'special_terms']);
 });
 
 const hubspotData = (order, check = {}, spam) => run('step-hubspot', 'HubSpot data', {

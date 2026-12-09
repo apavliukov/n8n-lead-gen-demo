@@ -11,8 +11,8 @@ ON CONFLICT (id) DO NOTHING;
 -- hubspot_duplicate_stage and hubspot_spam_stage are account-specific: create the two stages and replace the ids below with yours.
 INSERT INTO products (id, site_id, external_id, name, price, required_fields, hubspot_pipeline, hubspot_stage, hubspot_duplicate_stage, hubspot_spam_stage)
 VALUES
-    (1, 1, 'mobile-10gb', 'Mobile 10 GB', 9.99, '["birth_place", "id_number", "id_valid_until"]', 'default', 'appointmentscheduled', '6503850198', '6530088124'),
-    (2, 1, 'dsl-100', 'DSL 100', 29.99, '[]', 'default', 'appointmentscheduled', '6503850198', '6530088124')
+    (1, 1, 'mobile-10gb', 'Mobile 10 GB', 9.99, '[]', 'default', 'appointmentscheduled', '6503850198', '6530088124'),
+    (2, 1, 'dsl-100', 'DSL 100', 29.99, '["birth_place", "id_number", "id_valid_until"]', 'default', 'appointmentscheduled', '6503850198', '6530088124')
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO providers (id, type, name)
