@@ -65,7 +65,8 @@ change's delta merges into `openspec/specs/` on archive. Matt Pocock's `/to-spec
 **do not use them for behaviour changes.** The flow is
 
 `/grill-with-docs` → `/opsx:propose` → `/opsx:apply` (driving `/tdd`) → `/simplify` →
-`/code-review` → pull request (`/pr`) → merge → `/opsx:archive`.
+`/code-review` → `/opsx:archive` → pull request (`/pr`) → merge. Archiving before the pull
+request puts the synced spec and the code in one review and one merge.
 
 Exceptions: work that changes no system behaviour (refactor, dependency bump, configuration,
 infrastructure) skips OpenSpec; incoming bug reports go through `/triage` first.
