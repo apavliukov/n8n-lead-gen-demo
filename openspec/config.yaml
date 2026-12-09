@@ -1,0 +1,21 @@
+schema: spec-driven
+
+context: |
+  Order pipeline for landing pages on self-hosted n8n (Community Edition) and Postgres.
+  Workflows are exported to workflows/*.json and versioned; logic lives in Code nodes
+  (plain JavaScript in the n8n sandbox: no URL, no crypto, no imports) and in SQL against
+  the leadgen schema (db/schema.sql, idempotent, applied on every deploy).
+  Providers: HubSpot (CRM), SMTP email, Meta Conversions API, TypeSafe Jev (classifier),
+  Telegram (alerts). Per-site configuration lives in tables, secrets in n8n credentials.
+  Tests: unit tests load Code nodes from the exports (tests/unit), e2e tests run the whole
+  pipeline on a throwaway stand with stubbed providers (tests/e2e, tests/stub).
+  Conventions and test rules: AGENTS.md. Design decisions and known limitations: README.md.
+
+rules:
+  proposal:
+    - Name the README section the change touches (design decision or known limitation)
+  design:
+    - Say which workflow, node and table each decision lands in
+  tasks:
+    - Every behaviour task names its proof - a unit case in tests/unit or an e2e case in tests/e2e
+    - End with updating README.md and running both suites on the test stand
