@@ -171,14 +171,18 @@ test('failed steps: lists every step the orchestrator calls', () => {
   assert.deepEqual(JSON.parse(listed.replaceAll("'", '"')).sort(), called.sort());
 });
 
+const flagged = { verdict: 'spam', confidence: 0.92, threshold: 0.8, flagged: true };
+const unflagged = { verdict: 'spam', confidence: 0.45, threshold: 0.8, flagged: false };
+
 // name -> [spam check result, order overrides, expected stage]
 const spamStages = {
-  'spam verdict goes to the review stage': [{ verdict: 'spam', confidence: 0.9 }, {}, 'review'],
+  'flagged order goes to the review stage': [flagged, {}, 'review'],
+  'spam verdict below the threshold stays in the normal stage': [unflagged, {}, 'new'],
   'suspicious verdict stays in the normal stage': [{ verdict: 'suspicious', confidence: 0.6 }, {}, 'new'],
   'ok verdict stays in the normal stage': [{ verdict: 'ok', confidence: 0.9 }, {}, 'new'],
   'disabled check stays in the normal stage': [{ checked: false }, {}, 'new'],
   'failed check stays in the normal stage': [{ error: 'Overloaded' }, {}, 'new'],
-  'spam verdict without a configured stage stays in the normal stage': [{ verdict: 'spam' }, { hubspot_spam_stage: null }, 'new'],
+  'flagged order without a configured stage stays in the normal stage': [flagged, { hubspot_spam_stage: null }, 'new'],
 };
 
 for (const [name, [spam, order, stage]] of Object.entries(spamStages)) {
@@ -187,8 +191,49 @@ for (const [name, [spam, order, stage]] of Object.entries(spamStages)) {
   });
 }
 
-test('hubspot data: a spam verdict wins over the duplicate stage and is noted on the deal', () => {
-  const { deal } = hubspotData({ payload: form }, { is_good_duplicate: true, last_deal_id: '77' }, { verdict: 'spam', confidence: 0.97 });
-  assert.equal(deal.dealstage, 'review');
-  assert.equal(deal.description, 'Previous deal: 77\nSpam check: spam (confidence 0.97)');
+test('hubspot data: a spam verdict below the threshold on a good duplicate goes to the duplicate stage', () => {
+  assert.equal(hubspotData({ payload: form }, { is_good_duplicate: true }, unflagged).deal.dealstage, 'dup');
 });
+
+test('hubspot data: a flagged order wins over the duplicate stage and is noted on the deal', () => {
+  const { deal } = hubspotData({ payload: form }, { is_good_duplicate: true, last_deal_id: '77' }, flagged);
+  assert.equal(deal.dealstage, 'review');
+  assert.equal(deal.description, 'Previous deal: 77\nSpam check: spam (confidence 0.92, flagged at threshold 0.8)');
+});
+
+test('hubspot data: a spam verdict below the threshold is noted with the threshold', () => {
+  const { deal } = hubspotData({ payload: form }, {}, unflagged);
+  assert.equal(deal.description, 'Previous deal: none\nSpam check: spam (confidence 0.45, below threshold 0.8)');
+});
+
+test('hubspot data: an ok verdict is noted without the threshold', () => {
+  const { deal } = hubspotData({ payload: form }, {}, { verdict: 'ok', confidence: 0.93, threshold: null, flagged: false });
+  assert.equal(deal.description, 'Previous deal: none\nSpam check: ok (confidence 0.93)');
+});
+
+const spamVerdict = (choice, confidence, settings = {}) => run('spam-check', 'Verdict', {
+  Start: { order: { providers: { typesafe: { id: 4, settings } } } },
+  Classify: { answers: { verdict: { type: 'choice', choice, confidence, probabilities: {} } } },
+});
+
+// name -> [choice, confidence, typesafe settings, expected threshold, expected flagged]
+const spamFlags = {
+  'spam above the threshold is flagged': ['spam', 0.92, {}, 0.8, true],
+  'spam exactly at the threshold is flagged': ['spam', 0.8, {}, 0.8, true],
+  'spam below the threshold is not flagged': ['spam', 0.45, {}, 0.8, false],
+  'ok is never flagged and gets no threshold': ['ok', 0.99, {}, null, false],
+  'suspicious is never flagged and gets no threshold': ['suspicious', 0.99, {}, null, false],
+  'a configured threshold is used': ['spam', 0.65, { spam_threshold: 0.6 }, 0.6, true],
+  'a text threshold falls back to the default': ['spam', 0.65, { spam_threshold: 'high' }, 0.8, false],
+  'a numeric string threshold falls back to the default': ['spam', 0.75, { spam_threshold: '0.7' }, 0.8, false],
+  'a negative threshold falls back to the default': ['spam', 0.65, { spam_threshold: -0.1 }, 0.8, false],
+  'a threshold above 1 falls back to the default': ['spam', 0.99, { spam_threshold: 1.5 }, 0.8, true],
+  'a null threshold falls back to the default': ['spam', 0.65, { spam_threshold: null }, 0.8, false],
+  'spam without a numeric confidence is flagged': ['spam', undefined, {}, 0.8, true],
+};
+
+for (const [name, [choice, confidence, settings, threshold, flagged]] of Object.entries(spamFlags)) {
+  test(`spam check: ${name}`, () => {
+    assert.deepEqual(spamVerdict(choice, confidence, settings), { verdict: choice, confidence, threshold, flagged });
+  });
+}

@@ -25,8 +25,8 @@ flowchart TD
     P --> D{Duplicate check}
     D -->|deal younger than 30 days| X[Marked bad duplicate, stop]
     D --> K[AI spam check: TypeSafe Jev classifier]
-    K -->|ok, or no verdict| H[HubSpot contact + deal]
-    K -->|spam: review stage| H
+    K -->|not flagged, or no verdict| H[HubSpot contact + deal]
+    K -->|flagged as spam: review stage| H
     H --> E[Order received email]
     E --> F[Meta Purchase event]
     F --> C[Completed]
@@ -87,10 +87,14 @@ repeats only those. Adding a provider means one new workflow and one node in the
 classification model (TypeSafe Jev) rates the form as `ok`, `suspicious` or `spam`. Jev
 picks one of the options it was given and returns calibrated probabilities; it cannot
 produce text, so there is nothing to parse and no room for a made-up answer. A `spam`
-verdict only moves the deal to a separate review stage; the verdict and its confidence are
-noted on every deal and stored. The check runs after the landing page has been answered,
-sends only the name, address and email, and never blocks an order: if the model is
-unavailable, processing goes on without a verdict.
+verdict flags the order only when its confidence reaches the site's threshold
+(`spam_threshold` in the TypeSafe provider's `site_providers.settings`, 0.8 when missing or
+invalid); a borderline one stays on the normal path instead of waiting for a person. A
+flagged order only moves the deal to a separate review stage. The verdict and its confidence
+are noted on every deal and stored, and a `spam` verdict's note also gives the threshold.
+The check runs after the landing page has been answered, sends only the name, address and
+email, and never blocks an order: if the model is unavailable, processing goes on without a
+verdict.
 
 **HubSpot is the only source of truth for duplicates.** A previous deal younger than the
 site's threshold (30 days) makes a bad duplicate that is never processed; an older one makes
@@ -157,7 +161,8 @@ front of port 5678, and locally `jq`, `curl` and Node 24.
    (`Duplicate check`, `Spam check` and the three `Step:` workflows), then `Order processing`,
    then the rest: n8n refuses to publish a workflow before the sub-workflows it calls.
 5. **HubSpot.** Run the `HubSpot setup` workflow once, create a "Duplicate" and a "Spam" deal stage and
-   put the pipeline and stage ids into `leadgen.products`.
+   put the pipeline and stage ids into `leadgen.products`. Only orders flagged as spam go to
+   the "Spam" stage; see the spam check above for the per-site threshold.
 6. **Meta.** Put the pixel id (and, for testing, a `test_event_code`) into
    `leadgen.site_providers.settings` of the Meta provider.
 
@@ -216,9 +221,12 @@ tests prove that a customer's orders are spaced out, not that one minute is enou
 - **The spam check sends personal data to a third party.** Name, address and email go to
   TypeSafe; bank and identity data do not. A production setup needs a data processing
   agreement, or the provider is switched off per site in `site_providers`.
-- **The spam verdict is the most probable option, without a threshold.** The stored
-  probabilities allow one. Test-looking data is flagged on purpose: "Mustermann" on
-  "Musterstraße" is rated as spam.
+- **The default spam threshold of 0.8 is a guess.** No data backs it yet; the answers stored
+  in `provider_records` allow tuning it per site. Test-looking data is rated as spam on
+  purpose: "Mustermann" on "Musterstraße" is flagged when the model is sure enough.
+- **An invalid spam threshold is ignored silently.** A `spam_threshold` that is not a number
+  in [0, 1], a quoted `"0.6"` included, falls back to 0.8 without an error or alert; the
+  threshold in force shows only in the deal note.
 - **The verification link is a GET that changes state.** Mail scanners that open links can
   verify an address on the customer's behalf.
 - **One account per provider type.** A node is bound to one credential, so all sites share
