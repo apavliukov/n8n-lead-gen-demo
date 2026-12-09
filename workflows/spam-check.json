@@ -166,26 +166,10 @@
     },
     {
       "parameters": {
-        "assignments": {
-          "assignments": [
-            {
-              "id": "26220845-12c1-4421-be6b-3ab0fd97e96d",
-              "name": "verdict",
-              "value": "={{ $('Classify').first().json.answers.verdict.choice }}",
-              "type": "string"
-            },
-            {
-              "id": "c84b8a97-12c0-4a02-a5c2-3dd94baf3333",
-              "name": "confidence",
-              "value": "={{ $('Classify').first().json.answers.verdict.confidence }}",
-              "type": "number"
-            }
-          ]
-        },
-        "options": {}
+        "jsCode": "// The verdict is the classifier's answer as it is; the site's threshold only decides\n// whether a spam verdict is reliable enough to send the deal to review. The threshold is\n// returned only when it was applied, so consumers need not know which verdicts it governs.\n// A missing or malformed setting must never stop an order, so it falls back to the default.\nconst DEFAULT_THRESHOLD = 0.8;\nconst { choice: verdict, confidence } = $('Classify').first().json.answers.verdict;\nconst setting = $('Start').first().json.order.providers.typesafe.settings.spam_threshold;\nconst threshold = typeof setting === 'number' && setting >= 0 && setting <= 1 ? setting : DEFAULT_THRESHOLD;\nconst applies = verdict === 'spam';\n// A spam verdict without a usable confidence cannot be shown to be borderline, so it goes to review.\nconst sure = typeof confidence !== 'number' || confidence >= threshold;\nreturn [{ json: { verdict, confidence, threshold: applies ? threshold : null, flagged: applies && sure } }];\n"
       },
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.5,
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
       "position": [
         1136,
         -16

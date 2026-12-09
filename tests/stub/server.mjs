@@ -74,12 +74,15 @@ const handle = (method, path, body) => {
     return [200, { events_received: 1 }];
   }
   if (path === '/v1/systemone') {
-    // TypeSafe Jev: the verdict follows the first name, so tests choose it. "jev-down" makes the API fail.
+    // TypeSafe Jev: the verdict follows the first name, so tests choose it. "jev-down" makes the API fail;
+    // "spam-0.45" answers spam with that confidence.
     const name = body.state.first_name;
     if (name === 'jev-down') return [529, { detail: 'Overloaded' }];
-    const choice = ['spam', 'suspicious'].includes(name) ? name : 'ok';
-    const probabilities = { ok: 0.01, suspicious: 0.01, spam: 0.01, [choice]: 0.98 };
-    return [200, { model: 'jev-stub', answers: { verdict: { type: 'choice', choice, confidence: 0.97, probabilities } } }];
+    const [, score] = name.match(/^spam-([\d.]+)$/) ?? [];
+    const choice = score ? 'spam' : ['spam', 'suspicious'].includes(name) ? name : 'ok';
+    const confidence = score ? Number(score) : 0.97;
+    const probabilities = { ok: 0.01, suspicious: 0.01, spam: 0.01, [choice]: confidence };
+    return [200, { model: 'jev-stub', answers: { verdict: { type: 'choice', choice, confidence, probabilities } } }];
   }
   if (/^\/bot[^/]+\/sendMessage$/.test(path)) {
     return [200, { ok: true, result: { message_id: nextId++, chat: { id: body.chat_id }, text: body.text } }];

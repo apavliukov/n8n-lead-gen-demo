@@ -259,7 +259,7 @@ test('puts the deal of an order flagged as spam into the review stage', { skip }
   await completed(id);
   const deal = await dealOf(id);
   assert.equal(deal.properties.dealstage, SPAM_STAGE);
-  assert.match(deal.properties.description, /Spam check: spam \(confidence 0\.97\)/);
+  assert.match(deal.properties.description, /Spam check: spam \(confidence 0\.97, flagged at threshold 0\.8\)/);
   const [record] = sql(`SELECT response FROM leadgen.provider_records WHERE order_id = ${id} AND type = 'spam_check'`);
   assert.equal(record.response.choice, 'spam');
 
@@ -269,6 +269,32 @@ test('puts the deal of an order flagged as spam into the review stage', { skip }
     ['city', 'email', 'first_name', 'house_number', 'last_name', 'postal_code', 'street'],
     'only the whitelisted fields leave the system',
   );
+});
+
+test('keeps a spam verdict below the threshold in the normal stage with a note', { skip }, async () => {
+  const payload = customer({ first_name: 'spam-0.45' }); // the seeded site has no threshold: the default 0.8 applies
+  verify(payload.email);
+  const { order_id: id } = await submit(payload);
+  await completed(id);
+  const deal = await dealOf(id);
+  assert.equal(deal.properties.dealstage, 'appointmentscheduled');
+  assert.match(deal.properties.description, /Spam check: spam \(confidence 0\.45, below threshold 0\.8\)/);
+});
+
+test('flags a spam verdict that reaches the site threshold', { skip }, async () => {
+  const typesafe = "site_id = 1 AND provider_id = (SELECT id FROM leadgen.providers WHERE type = 'typesafe')";
+  run(`UPDATE leadgen.site_providers SET settings = settings || '{"spam_threshold": 0.4}' WHERE ${typesafe}`);
+  try {
+    const payload = customer({ first_name: 'spam-0.45' });
+    verify(payload.email);
+    const { order_id: id } = await submit(payload);
+    await completed(id);
+    const deal = await dealOf(id);
+    assert.equal(deal.properties.dealstage, SPAM_STAGE);
+    assert.match(deal.properties.description, /Spam check: spam \(confidence 0\.45, flagged at threshold 0\.4\)/);
+  } finally {
+    run(`UPDATE leadgen.site_providers SET settings = settings - 'spam_threshold' WHERE ${typesafe}`);
+  }
 });
 
 test('keeps a suspicious order in the normal stage with a note', { skip }, async () => {
