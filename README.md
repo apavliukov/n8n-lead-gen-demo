@@ -119,7 +119,7 @@ The repository holds no secrets.
 ## Repository layout
 
 ```
-compose.yaml               n8n + Postgres (+ Mailpit with the dev profile)
+compose.yaml               n8n + Postgres (+ cloudflared with the tunnel profile, Mailpit with dev)
 compose.test.yaml          disposable local test stand with stubbed providers
 db/schema.sql              leadgen schema, idempotent, applied on every deploy
 db/seed.sql                demo site, products and providers
@@ -146,10 +146,17 @@ JSON exports are the versioned form: build in the editor, `scripts/export.sh`, c
 ## Running it
 
 Requirements: a host with Docker Compose reachable over SSH, an HTTPS reverse proxy in
-front of port 5678, and locally `jq`, `curl` and Node 24.
+front of port 5678 for the editor, a Cloudflare Tunnel for public webhooks, and locally
+`jq`, `curl` and Node 24.
 
 1. **Server.** Copy `.env.example` to `.env` in the deploy directory on the server and fill
    it in. Set `COMPOSE_PROFILES=dev` to get Mailpit as a mail catcher.
+   **Public webhooks.** Create a tunnel in Cloudflare Zero Trust (Networks → Tunnels), put
+   its token into `TUNNEL_TOKEN` and add `tunnel` to `COMPOSE_PROFILES`. On the tunnel's
+   public hostname set the path `^/webhook(-test)?/` and the service `http://n8n:5678`;
+   every other path gets the tunnel's default 404, so the editor and the REST API stay
+   reachable only through `N8N_EDITOR_URL`. `N8N_PUBLIC_URL` is that hostname: n8n builds
+   webhook URLs from it, including the ones it registers with Telegram.
 2. **Stack and database.** `scripts/deploy.sh --seed` uploads `compose.yaml`, starts the
    containers and applies `db/schema.sql` and the demo data. Host, directory and docker
    command are set with `DEPLOY_HOST`, `DEPLOY_DIR`, `DEPLOY_DOCKER`.
@@ -246,6 +253,8 @@ tests prove that a customer's orders are spaced out, not that one minute is enou
   executions.
 - **A failed alert is not retried.** An order is marked as reported before the Telegram
   message is sent.
+- **The tunnel publishes every webhook, not only the order intake.** `/webhook/scheduler/run`
+  is reachable from the internet too and is guarded only by its `X-Scheduler-Key`.
 - **Error alerts are not deduplicated.** An outage of a provider produces one message per
   failed execution.
 

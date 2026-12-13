@@ -11,8 +11,8 @@ services:
     environment:
       - TZ=${TZ}
       - GENERIC_TIMEZONE=${TZ}
-      - WEBHOOK_URL=${N8N_PUBLIC_URL}
-      - N8N_EDITOR_BASE_URL=${N8N_PUBLIC_URL}
+      - WEBHOOK_URL=${N8N_PUBLIC_URL:?set N8N_PUBLIC_URL in .env}
+      - N8N_EDITOR_BASE_URL=${N8N_EDITOR_URL:?set N8N_EDITOR_URL in .env}
       - N8N_PROXY_HOPS=1
       - N8N_ENCRYPTION_KEY=${N8N_ENCRYPTION_KEY:?set N8N_ENCRYPTION_KEY in .env}
       - DB_TYPE=postgresdb
@@ -46,6 +46,24 @@ services:
       timeout: 5s
       retries: 10
     mem_limit: 256m
+
+  # Cloudflare Tunnel: the only way in from the internet. It dials out, so no router port is
+  # opened. Which paths it forwards (webhooks only, never the editor) is set on the tunnel's
+  # public hostname in the Cloudflare dashboard. Starts only with COMPOSE_PROFILES=tunnel.
+  cloudflared:
+    image: cloudflare/cloudflared:${CLOUDFLARED_VERSION:-2026.12.0}
+    profiles: [tunnel]
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    # Not enforced with :? because compose interpolates services of inactive profiles too.
+    environment:
+      - TUNNEL_TOKEN=${TUNNEL_TOKEN:-}
+    depends_on:
+      - n8n
+    mem_limit: 64m
+    dns: # same reason as for n8n: Synology's embedded DNS does not resolve outside names
+      - 1.1.1.1
+      - 8.8.8.8
 
   # Development mail catcher: accepts everything on SMTP 1025 and delivers nothing.
   # Starts only with COMPOSE_PROFILES=dev in .env; production uses a real SMTP provider instead.
