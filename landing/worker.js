@@ -6,7 +6,7 @@ export default {
     const url = new URL(request.url);
     if (url.pathname !== '/order') return env.ASSETS.fetch(request);
     if (request.method !== 'POST') return new Response('Method not allowed', { status: 405 });
-    // Name the cause in the answer: the page shows only the status, and the Worker's logs are not at hand during a demo.
+    // A fixed cause in the answer, the details only in the Worker's logs: an error message can carry the webhook address.
     if (!env.WEBHOOK_URL) return new Response('WEBHOOK_URL is not set on the Worker', { status: 500 });
 
     let response;
@@ -21,7 +21,8 @@ export default {
         body: await request.text(),
       });
     } catch (error) {
-      return new Response(`The webhook is unreachable: ${error.message}`, { status: 502 });
+      console.error('Forwarding the order failed:', error);
+      return new Response('The webhook is unreachable', { status: 502 });
     }
     return new Response(response.body, { status: response.status, headers: { 'Content-Type': 'application/json' } });
   },
