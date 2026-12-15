@@ -94,7 +94,9 @@ flagged order only moves the deal to a separate review stage. The verdict and it
 are noted on every deal and stored, and a `spam` verdict's note also gives the threshold.
 The check runs after the landing page has been answered, sends only the name, address and
 email, and never blocks an order: if the model is unavailable, processing goes on without a
-verdict.
+verdict, the deal notes `Spam check: unavailable` so a person knows it was not checked, and
+the failure is reported like any failed execution. The classifier is not retried: waiting out
+an outage would hold back the deal.
 
 **HubSpot is the only source of truth for duplicates.** A previous deal younger than the
 site's threshold (30 days) makes a bad duplicate that is never processed; an older one makes
@@ -164,10 +166,10 @@ front of port 5678 for the editor, a Cloudflare Tunnel for public webhooks, and 
 3. **n8n.** Open the editor, create the owner account and an API key. Put `N8N_URL` and
    `N8N_API_KEY` into a local `.env`.
 4. **Credentials and workflows.** Copy `credentials.example.json` to `credentials.json`,
-   fill in the secrets and run `scripts/import.sh --credentials`. Publish the workflows in
-   the editor; imported workflows arrive unpublished. Publish the sub-workflows first
-   (`Duplicate check`, `Spam check` and the three `Step:` workflows), then `Order processing`,
-   then the rest: n8n refuses to publish a workflow before the sub-workflows it calls.
+   fill in the secrets and run `scripts/import.sh --credentials`. Imported workflows arrive
+   unpublished; the script publishes them again through the API, sub-workflows first, because
+   n8n refuses to publish a workflow before the sub-workflows it calls. `HubSpot setup` stays
+   unpublished: it is started by hand.
 5. **HubSpot.** Run the `HubSpot setup` workflow once, create a "Duplicate" and a "Spam" deal stage and
    put the pipeline and stage ids into `leadgen.products`. Only orders flagged as spam go to
    the "Spam" stage; see the spam check above for the per-site threshold.

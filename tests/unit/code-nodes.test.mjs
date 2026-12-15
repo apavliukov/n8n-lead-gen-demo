@@ -206,6 +206,18 @@ test('hubspot data: a spam verdict below the threshold is noted with the thresho
   assert.equal(deal.description, 'Previous deal: none\nSpam check: spam (confidence 0.45, below threshold 0.8)');
 });
 
+test('hubspot data: a failed spam check is noted as unavailable and keeps the normal stage', () => {
+  // A sub-workflow that fails under continueRegularOutput hands over an item with only the error.
+  const { deal } = hubspotData({ payload: form }, {}, { error: 'The service is receiving too many requests from you' });
+  assert.equal(deal.dealstage, 'new');
+  assert.equal(deal.description, 'Previous deal: none\nSpam check: unavailable');
+});
+
+test('hubspot data: a switched-off spam check leaves no note', () => {
+  const { deal } = hubspotData({ payload: form }, {}, { checked: false });
+  assert.equal(deal.description, 'Previous deal: none');
+});
+
 test('hubspot data: an ok verdict is noted without the threshold', () => {
   const { deal } = hubspotData({ payload: form }, {}, { verdict: 'ok', confidence: 0.93, threshold: null, flagged: false });
   assert.equal(deal.description, 'Previous deal: none\nSpam check: ok (confidence 0.93)');
