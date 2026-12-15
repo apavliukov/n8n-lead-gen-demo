@@ -117,17 +117,38 @@
 </main>
 
 <script>
-  // Where to send the order: ?webhook=https://your-n8n/webhook/orders, honoured only when the page
-  // is opened as a local file (a hosted page must not take its endpoint from the URL).
-  // Without a webhook the page only shows the thank-you screen (demo mode).
+  // Where to send the order. Hosted on Cloudflare, the page posts to its own /order, which the
+  // Worker forwards to the webhook. Opened as a local file, it takes ?webhook=https://your-n8n/webhook/orders
+  // (a hosted page must not take its endpoint from the URL). Without either it only shows the
+  // thank-you screen.
   const params = new URLSearchParams(location.search);
-  const WEBHOOK_URL = location.protocol === 'file:' ? params.get('webhook') || '' : '';
+  const WEBHOOK_URL = location.protocol === 'file:' ? params.get('webhook') || '' : '/order';
 
   const form = document.getElementById('f');
   const btn = document.getElementById('submit');
   const err = document.getElementById('err');
   // One key per page load: a repeated submit of the same form is the same order.
   document.getElementById('idempotency_key').value = crypto.randomUUID();
+
+  // ?case=ok|spam|borderline|bot fills the form with a data set whose spam verdict was measured
+  // on the real classifier (demo/README.md). Email and phone get random digits, so a new page
+  // load is a new customer and never a duplicate of an earlier run.
+  const CASES = {
+    ok: ['Anna', 'Schmidt', 'anna.schmidt#@web.de', 'Schönhauser Allee', '45', '10437', 'Berlin'],
+    spam: ['asdf', 'qwerty', 'asdf#@asdf.com', 'asdfgh', '1', '12345', 'Teststadt'],
+    borderline: ['Julia', 'Hoffmann', 'qx7k#@mailinator.com', 'Leopoldstraße', '88', '80802', 'München'],
+  };
+  const preset = params.get('case');
+  const values = CASES[preset === 'bot' ? 'ok' : preset];
+  if (values) {
+    const digits = (n) => String(Math.floor(Math.random() * 10 ** n)).padStart(n, '0');
+    const fields = ['first_name', 'last_name', 'email', 'street', 'house_number', 'postal_code', 'city'];
+    fields.forEach((name, i) => { form.elements[name].value = values[i].replace('#', digits(4)); });
+    form.elements.phone.value = '151 ' + digits(8);
+    form.terms.checked = true;
+    // A bot fills every field it finds, the hidden honeypot included.
+    if (preset === 'bot') form.elements.special_terms.value = 'yes';
+  }
 
   form.addEventListener('submit', async e => {
     e.preventDefault();
