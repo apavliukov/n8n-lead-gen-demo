@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fennel Mobile | Email confirmed</title>
+<!-- Where the verification link from the order email ends up: sites.email_verified_url. -->
+<style>
+  :root { --accent: #059669; --accent-dark: #064e3b; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 17px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #1f2937; background: #f3f6f5; }
+  .top { display: flex; align-items: center; justify-content: space-between; padding: 18px 56px; background: #fff; border-bottom: 1px solid #e5e7eb; }
+  .logo { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 22px; letter-spacing: -.3px; color: var(--accent-dark); text-decoration: none; }
+  .logo i { width: 30px; height: 30px; border-radius: 9px; background: var(--accent); display: inline-block; position: relative; }
+  .logo i::after { content: ""; position: absolute; inset: 8px 9px; border: 3px solid #fff; border-radius: 3px; }
+  .top nav { color: #6b7280; font-size: 15px; display: flex; gap: 28px; }
+  .card { max-width: 560px; margin: 96px auto; padding: 48px 44px; text-align: center; background: #fff; border-radius: 18px; box-shadow: 0 1px 3px rgba(0,0,0,.06), 0 16px 40px rgba(6,78,59,.10); }
+  .ok { width: 64px; height: 64px; margin: 0 auto 16px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 32px; display: grid; place-items: center; }
+  h1 { margin: 0 0 8px; font-size: 30px; }
+  p { margin: 0; color: #6b7280; }
+  @media (max-width: 560px) { .top { padding: 18px 16px; } .card { margin: 32px 16px; padding: 36px 24px; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="logo" href="/"><i></i>Fennel Mobile</a>
+  <nav><span>Plans</span><span>Coverage</span><span>Help</span></nav>
+</header>
+<main class="card">
+  <div class="ok">✓</div>
+  <h1>Your email is confirmed</h1>
+  <p>Thank you! We are processing your order now and will email you the confirmation shortly.</p>
+</main>
+</body>
+</html>

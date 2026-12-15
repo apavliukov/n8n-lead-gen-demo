@@ -125,6 +125,7 @@ db/schema.sql              leadgen schema, idempotent, applied on every deploy
 db/seed.sql                demo site, products and providers
 workflows/                 workflow exports, one JSON file each
 assets/                    screenshots for this README
+landing/                   demo order form; a Cloudflare Worker that forwards it to the webhook
 credentials.example.json   credential ids the workflows refer to, without secrets
 scripts/deploy.sh          upload compose.yaml, recreate containers, apply the schema
 scripts/export.sh          n8n -> workflows/ (through the n8n API)

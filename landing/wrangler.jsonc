@@ -1,0 +1,17 @@
+// Cloudflare Worker with static assets: the page itself, plus worker.js for POST /order.
+// The custom domain, Cloudflare Access and WEBHOOK_URL are set in the dashboard, not here.
+{
+    "$schema": "https://unpkg.com/wrangler/config-schema.json",
+    "name": "lead-gen-landing",
+    "main": "./worker.js",
+    "compatibility_date": "2026-12-10",
+    // Reachable only on the custom domain, behind Cloudflare Access.
+    "workers_dev": false,
+    "preview_urls": false,
+    // A deploy must not wipe WEBHOOK_URL, which lives only in the dashboard.
+    "keep_vars": true,
+    "assets": {
+        "directory": "./",
+        "binding": "ASSETS",
+    },
+}
