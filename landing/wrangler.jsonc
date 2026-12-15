@@ -10,6 +10,13 @@
     "preview_urls": false,
     // A deploy must not wipe WEBHOOK_URL, which lives only in the dashboard.
     "keep_vars": true,
+    // Request logs with exceptions in the dashboard: the page itself shows only the status.
+    "observability": {
+        "logs": {
+            "enabled": true,
+            "invocation_logs": true,
+        },
+    },
     "assets": {
         "directory": "./",
         "binding": "ASSETS",
