@@ -267,6 +267,7 @@
   },
   "settings": {
     "executionOrder": "v1",
-    "binaryMode": "separate"
+    "binaryMode": "separate",
+    "errorWorkflow": "Lfzblgzr3SwBwpsE"
   }
 }

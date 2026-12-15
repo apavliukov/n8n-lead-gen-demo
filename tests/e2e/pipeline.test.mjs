@@ -307,13 +307,19 @@ test('keeps a suspicious order in the normal stage with a note', { skip }, async
   assert.match(deal.properties.description, /Spam check: suspicious/);
 });
 
-test('processes the order normally when the spam check is unavailable', { skip }, async () => {
+test('processes the order normally when the spam check is unavailable, notes it and alerts', { skip }, async () => {
   const payload = customer({ first_name: 'jev-down' });
   verify(payload.email);
   const { order_id: id } = await submit(payload);
   await completed(id);
   const deal = await dealOf(id);
   assert.equal(deal.properties.dealstage, 'appointmentscheduled');
-  assert.doesNotMatch(deal.properties.description, /Spam check/);
+  assert.match(deal.properties.description, /Spam check: unavailable/);
   assert.ok(!steps(id).includes('spam_check'));
+  // The alert names the workflow, not the order: this is the only test where the classifier fails.
+  const alert = await eventually(
+    async () => (await stubRequests(/sendMessage$/)).find((r) => r.body.text.includes('Workflow "Spam check" failed')),
+    'the spam check alert',
+  );
+  assert.match(alert.body.text, /Node: Classify/);
 });

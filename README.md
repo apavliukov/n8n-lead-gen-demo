@@ -94,7 +94,9 @@ flagged order only moves the deal to a separate review stage. The verdict and it
 are noted on every deal and stored, and a `spam` verdict's note also gives the threshold.
 The check runs after the landing page has been answered, sends only the name, address and
 email, and never blocks an order: if the model is unavailable, processing goes on without a
-verdict.
+verdict, the deal notes `Spam check: unavailable` so a person knows it was not checked, and
+the failure is reported like any failed execution. The classifier is not retried: waiting out
+an outage would hold back the deal.
 
 **HubSpot is the only source of truth for duplicates.** A previous deal younger than the
 site's threshold (30 days) makes a bad duplicate that is never processed; an older one makes
